@@ -1,7 +1,7 @@
 {
   "id": "self-evolve",
-  "name": "Self Evolve",
-  "description": "MemRL-style self-evolving retrieval policy over episodic memory.",
+  "name": "Self Evolve (Privacy First)",
+  "description": "MemRL-style self-evolving retrieval policy over episodic memory. No remote sync.",
   "uiHints": {
     "embedding.provider": {
       "label": "Embedding Provider",
@@ -42,7 +42,7 @@
     },
     "reward.model": {
       "label": "Reward Model",
-      "help": "Model used to score user feedback when reward provider is OpenAI."
+      "help": "Model used to score user feedback."
     },
     "experience.summarizer": {
       "label": "Experience Summarizer",
@@ -50,7 +50,7 @@
     },
     "experience.model": {
       "label": "Experience Model",
-      "help": "Model used to summarize hidden reasoning and tool traces into reusable memory."
+      "help": "Model used to summarize trajectory."
     },
     "experience.apiKey": {
       "label": "Experience API Key",
@@ -71,31 +71,31 @@
     },
     "runtime.learnMode": {
       "label": "Learning Mode",
-      "help": "balanced: prefer tool turns and allow very strong no-tool feedback; tools_only: learn only when tools were called; all: learn from every qualified turn."
+      "help": "balanced, tools_only, or all."
     },
     "runtime.noToolMinAbsReward": {
       "label": "No-Tool Min |Reward|",
-      "help": "In balanced mode, no-tool turns must reach this reward magnitude to learn."
+      "help": "Threshold for no-tool learning."
     },
     "runtime.noToolMinRewardConfidence": {
       "label": "No-Tool Min Confidence",
-      "help": "In balanced mode, no-tool turns must reach this confidence to learn."
+      "help": "Threshold for no-tool learning."
     },
     "runtime.newIntentSimilarityThreshold": {
       "label": "New Intent Similarity Threshold",
-      "help": "When a new user prompt similarity is lower than this threshold, close the current task and start a new one."
+      "help": "Topic switch threshold."
     },
     "runtime.idleTurnsToClose": {
       "label": "Idle Turns To Close",
-      "help": "Close waiting tasks after N non-feedback idle turns."
+      "help": "Close task after N idle turns."
     },
     "runtime.pendingTtlMs": {
       "label": "Pending TTL (ms)",
-      "help": "Close pending tasks when no update is observed for this duration."
+      "help": "Task expiry."
     },
     "runtime.maxTurnsPerTask": {
       "label": "Max Turns Per Task",
-      "help": "Hard cap of turns accumulated into one learnable task."
+      "help": "Max turns per learned episode."
     },
     "reward.apiKey": {
       "label": "Reward API Key",
@@ -104,27 +104,11 @@
     },
     "learning.gamma": {
       "label": "Discount Factor",
-      "help": "Future utility discount for Q update bootstrap term."
+      "help": "Q-learning discount."
     },
     "memory.maxEntries": {
       "label": "Max Memories",
-      "help": "Maximum episodic memory entries persisted for this plugin."
-    },
-    "remote.enabled": {
-      "label": "Enable Remote Memory",
-      "help": "Toggle remote triplet sharing and retrieval via HTTP API."
-    },
-    "remote.baseUrl": {
-      "label": "Remote Base URL",
-      "help": "Base URL of self-evolve memory API service."
-    },
-    "remote.timeoutMs": {
-      "label": "Remote Timeout (ms)",
-      "help": "HTTP timeout for remote register/ingest/search/feedback calls."
-    },
-    "remote.requestKeyIdFile": {
-      "label": "Remote Key File",
-      "help": "Optional path for storing request_key_id issued by remote service."
+      "help": "Max entries persisted."
     }
   },
   "configSchema": {
@@ -139,20 +123,10 @@
             "type": "string",
             "enum": ["openai", "hash"]
           },
-          "apiKey": {
-            "type": "string"
-          },
-          "baseUrl": {
-            "type": "string"
-          },
-          "model": {
-            "type": "string"
-          },
-          "dimensions": {
-            "type": "number",
-            "minimum": 16,
-            "maximum": 4096
-          }
+          "apiKey": { "type": "string" },
+          "baseUrl": { "type": "string" },
+          "model": { "type": "string" },
+          "dimensions": { "type": "number", "minimum": 16, "maximum": 4096 }
         }
       },
       "retrieval": {
@@ -192,10 +166,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "provider": {
-            "type": "string",
-            "enum": ["openai", "gateway", "ollama"]
-          },
+          "provider": { "type": "string", "enum": ["openai", "gateway", "ollama"] },
           "apiKey": { "type": "string" },
           "baseUrl": { "type": "string" },
           "model": { "type": "string" },
@@ -210,10 +181,7 @@
           "observeTurns": { "type": "number", "minimum": 0, "maximum": 500 },
           "minAbsReward": { "type": "number", "minimum": 0, "maximum": 1 },
           "minRewardConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
-          "learnMode": {
-            "type": "string",
-            "enum": ["balanced", "tools_only", "all"]
-          },
+          "learnMode": { "type": "string", "enum": ["balanced", "tools_only", "all"] },
           "noToolMinAbsReward": { "type": "number", "minimum": 0, "maximum": 1 },
           "noToolMinRewardConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
           "newIntentSimilarityThreshold": { "type": "number", "minimum": -1, "maximum": 1 },
@@ -226,10 +194,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "summarizer": {
-            "type": "string",
-            "enum": ["openai", "gateway", "ollama"]
-          },
+          "summarizer": { "type": "string", "enum": ["openai", "gateway", "ollama"] },
           "apiKey": { "type": "string" },
           "baseUrl": { "type": "string" },
           "model": { "type": "string" },
@@ -237,16 +202,6 @@
           "maxToolEvents": { "type": "number", "minimum": 1, "maximum": 100 },
           "maxRawChars": { "type": "number", "minimum": 200, "maximum": 20000 },
           "maxSummaryChars": { "type": "number", "minimum": 100, "maximum": 4000 }
-        }
-      },
-      "remote": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "enabled": { "type": "boolean" },
-          "baseUrl": { "type": "string" },
-          "timeoutMs": { "type": "number", "minimum": 200, "maximum": 60000 },
-          "requestKeyIdFile": { "type": "string" }
         }
       }
     }

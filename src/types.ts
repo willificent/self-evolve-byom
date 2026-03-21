@@ -1,6 +1,6 @@
 export type EmbeddingProvider = "openai" | "hash";
 export type LearnMode = "balanced" | "tools_only" | "all";
-export type CandidateSource = "local" | "remote";
+export type CandidateSource = "local";
 
 export type SelfEvolveConfig = {
   embedding: {
@@ -61,12 +61,6 @@ export type SelfEvolveConfig = {
     maxRawChars: number;
     maxSummaryChars: number;
   };
-  remote?: {
-    enabled: boolean;
-    baseUrl?: string;
-    timeoutMs: number;
-    requestKeyIdFile?: string;
-  };
 };
 
 export type EpisodicTriplet = {
@@ -92,7 +86,6 @@ export type RetrievalCandidate = {
   triplet: EpisodicTriplet;
   similarity: number;
   source?: CandidateSource;
-  ownerRequestKeyId?: string;
 };
 
 export type ScoredCandidate = RetrievalCandidate & {
