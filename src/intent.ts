@@ -1,20 +1,15 @@
-import OpenAI from "openai";
-import { zodTextFormat } from "openai/helpers/zod";
-import { z } from "zod";
 import type { SelfEvolveConfig } from "./types.js";
+import { Judge } from "./providers/common.js";
+import { OpenAIProvider } from "./providers/openai.js";
+import { OllamaProvider } from "./providers/ollama.js";
+import { GatewayProvider, OpenClawGateway } from "./providers/gateway.js";
 
 export type IntentDecision = {
   isMeaningful: boolean;
   confidence: number;
-  source: "rule" | "openai" | "unavailable";
+  source: string;
   reason: string;
 };
-
-const IntentSchema = z.object({
-  isMeaningful: z.boolean(),
-  confidence: z.number(),
-  reason: z.string(),
-});
 
 const NON_INTENT_SHORT_PHRASES = new Set([
   "ok",
@@ -92,13 +87,16 @@ function rulePrecheck(intent: string): IntentDecision | null {
 }
 
 export class IntentJudge {
-  private readonly openaiClient: OpenAI | null;
+  private readonly provider: Judge | null = null;
 
-  constructor(private readonly config: SelfEvolveConfig) {
-    this.openaiClient =
-      config.reward.provider === "openai" && config.reward.apiKey
-        ? new OpenAI({ apiKey: config.reward.apiKey, baseURL: config.reward.baseUrl })
-        : null;
+  constructor(private readonly config: SelfEvolveConfig, gateway?: OpenClawGateway) {
+    if (config.reward.provider === "openai" && config.reward.apiKey) {
+      this.provider = new OpenAIProvider(config, 'reward');
+    } else if (config.reward.provider === "ollama") {
+      this.provider = new OllamaProvider(config);
+    } else if (config.reward.provider === "gateway" && gateway) {
+      this.provider = new GatewayProvider(config, gateway);
+    }
   }
 
   async judge(intent: string): Promise<IntentDecision> {
@@ -106,60 +104,15 @@ export class IntentJudge {
     if (precheck) {
       return precheck;
     }
-    if (!this.openaiClient) {
+    if (!this.provider) {
       return {
         isMeaningful: false,
         confidence: 0,
         source: "unavailable",
-        reason: "openai-client-unavailable",
+        reason: "provider-unavailable",
       };
     }
-    try {
-      const response = await this.openaiClient.responses.parse({
-        model: this.config.reward.model,
-        temperature: 0,
-        input: [
-          {
-            role: "system",
-            content: [
-              "Decide whether a user message is a meaningful task intent suitable for long-term episodic memory.",
-              "Meaningful intent = concrete request/problem/question with reusable action pattern.",
-              "Not meaningful = acknowledgement, greeting, filler, short sentiment only, or contextless continuation.",
-              "Return strict JSON only.",
-            ].join("\n"),
-          },
-          {
-            role: "user",
-            content: `Message:\n${intent}`,
-          },
-        ],
-        text: {
-          format: zodTextFormat(IntentSchema, "intent_decision"),
-        },
-      });
-      const parsed = response.output_parsed;
-      if (!parsed) {
-        return {
-          isMeaningful: false,
-          confidence: 0,
-          source: "unavailable",
-          reason: "empty-structured-output",
-        };
-      }
-      return {
-        isMeaningful: parsed.isMeaningful,
-        confidence: Math.max(0, Math.min(1, parsed.confidence)),
-        source: "openai",
-        reason: parsed.reason.trim() || "openai-no-reason",
-      };
-    } catch (error) {
-      return {
-        isMeaningful: false,
-        confidence: 0,
-        source: "unavailable",
-        reason: `openai-request-failed:${error instanceof Error ? error.name : "unknown"}`,
-      };
-    }
+    return this.provider.judge(intent);
   }
 }
 

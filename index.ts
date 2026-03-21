@@ -319,9 +319,9 @@ const plugin = {
   register(api: OpenClawPluginApi) {
     const config = selfEvolveConfigSchema.parse(api.pluginConfig);
     const adapter = createEmbeddingAdapter(config);
-    const rewardScorer = new RewardScorer(config);
-    const intentJudge = new IntentJudge(config);
-    const experienceSummarizer = new ExperienceSummarizer(config);
+    const rewardScorer = new RewardScorer(config, api);
+    const intentJudge = new IntentJudge(config, api);
+    const experienceSummarizer = new ExperienceSummarizer(config, api);
     const stateDir = api.runtime.state.resolveStateDir();
     const stateFile =
       config.memory.stateFile ?? join(stateDir, "plugins", "self-evolve", "episodic-memory.json");

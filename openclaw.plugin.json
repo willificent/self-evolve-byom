@@ -194,7 +194,7 @@
         "properties": {
           "provider": {
             "type": "string",
-            "enum": ["openai"]
+            "enum": ["openai", "gateway", "ollama"]
           },
           "apiKey": { "type": "string" },
           "baseUrl": { "type": "string" },
@@ -228,7 +228,7 @@
         "properties": {
           "summarizer": {
             "type": "string",
-            "enum": ["openai"]
+            "enum": ["openai", "gateway", "ollama"]
           },
           "apiKey": { "type": "string" },
           "baseUrl": { "type": "string" },

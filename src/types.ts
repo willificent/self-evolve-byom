@@ -32,7 +32,7 @@ export type SelfEvolveConfig = {
     stateFile?: string;
   };
   reward: {
-    provider: "openai";
+    provider: "openai" | "gateway" | "ollama";
     apiKey?: string;
     baseUrl?: string;
     model: string;
@@ -52,7 +52,7 @@ export type SelfEvolveConfig = {
     maxTurnsPerTask: number;
   };
   experience: {
-    summarizer: "openai";
+    summarizer: "openai" | "gateway" | "ollama";
     apiKey?: string;
     baseUrl?: string;
     model: string;

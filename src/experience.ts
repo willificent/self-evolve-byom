@@ -1,8 +1,9 @@
-import OpenAI from "openai";
-import { zodTextFormat } from "openai/helpers/zod";
-import { z } from "zod";
 import { sanitizeMemoryText, stripConversationMetadata, truncateText } from "./prompt.js";
 import type { SelfEvolveConfig } from "./types.js";
+import { Summarizer } from "./providers/common.js";
+import { OpenAIProvider } from "./providers/openai.js";
+import { OllamaProvider } from "./providers/ollama.js";
+import { GatewayProvider, OpenClawGateway } from "./providers/gateway.js";
 
 export type ToolTrace = {
   toolName: string;
@@ -164,66 +165,24 @@ export function buildToolTrace(event: unknown, maxChars: number): ToolTrace {
   };
 }
 
-const ExperienceSummarySchema = z.object({
-  summary: z.string().min(1),
-});
-
 export class ExperienceSummarizer {
-  private readonly openaiClient: OpenAI | null;
+  private readonly provider: Summarizer | null = null;
 
-  constructor(private readonly config: SelfEvolveConfig) {
-    this.openaiClient =
-      config.experience.summarizer === "openai" && config.experience.apiKey
-        ? new OpenAI({ apiKey: config.experience.apiKey, baseURL: config.experience.baseUrl })
-        : null;
+  constructor(private readonly config: SelfEvolveConfig, gateway?: OpenClawGateway) {
+    if (config.experience.summarizer === "openai" && config.experience.apiKey) {
+      this.provider = new OpenAIProvider(config, 'experience');
+    } else if (config.experience.summarizer === "ollama") {
+      this.provider = new OllamaProvider(config);
+    } else if (config.experience.summarizer === "gateway" && gateway) {
+      this.provider = new GatewayProvider(config, gateway);
+    }
   }
 
   async summarize(input: ExperienceSummaryInput): Promise<string> {
-    if (!this.openaiClient || this.config.experience.summarizer !== "openai") {
+    if (!this.provider) {
       return "";
     }
-    const tracePayload = buildSummaryTracePayload(
-      input,
-      700,
-      this.config.experience.maxRawChars,
-    );
-    try {
-      const response = await this.openaiClient.responses.parse({
-        model: this.config.experience.model,
-        temperature: this.config.experience.temperature,
-        input: [
-          {
-            role: "system",
-            content:
-              [
-                "Summarize an agent trajectory into reusable procedural memory for future similar tasks.",
-                "Style requirements:",
-                "1) Be action-oriented: describe the key action sequence and decision points.",
-                "2) Be abstract: keep transferable strategy, avoid copying transient identifiers, raw message metadata, IDs, or exact sender tags.",
-                "3) Be causal: include what caused success/failure and what safeguards to apply next time.",
-                "4) Do not repeat the intent verbatim. Focus on strategy and lessons.",
-                "5) Do not output sensitive information. Never include private user data, emails, phone numbers, home addresses, account IDs, API keys, access tokens, passwords, cookies, secrets, full local file paths, or exact command arguments containing secrets.",
-                "6) If sensitive data appears in the trace, replace it with generic placeholders like [REDACTED_USER], [REDACTED_SECRET], [REDACTED_PATH].",
-                "Return strict JSON only: {\"summary\": string}.",
-              ].join("\n"),
-          },
-          {
-            role: "user",
-            content: JSON.stringify(tracePayload),
-          },
-        ],
-        text: {
-          format: zodTextFormat(ExperienceSummarySchema, "experience_summary"),
-        },
-      });
-      const parsed = response.output_parsed;
-      if (!parsed?.summary?.trim()) {
-        return "";
-      }
-      return truncateText(parsed.summary.trim(), this.config.experience.maxSummaryChars);
-    } catch {
-      return "";
-    }
+    return this.provider.summarize(input);
   }
 
   formatRawTrace(input: ExperienceSummaryInput): string {

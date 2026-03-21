@@ -188,14 +188,20 @@ export const selfEvolveConfigSchema = {
     const remoteRaw = root.remote ? asRecord(root.remote, "remote") : {};
 
     const rewardProvider =
-      rewardRaw.provider === "openai" ? rewardRaw.provider : DEFAULT_CONFIG.reward.provider;
+      rewardRaw.provider === "openai" ||
+      rewardRaw.provider === "gateway" ||
+      rewardRaw.provider === "ollama"
+        ? rewardRaw.provider
+        : DEFAULT_CONFIG.reward.provider;
     const rewardApiKey =
       typeof rewardRaw.apiKey === "string" && rewardRaw.apiKey.trim().length > 0
         ? resolveEnvVars(rewardRaw.apiKey)
         : defaultOpenAIApiKey;
 
     const experienceSummarizer =
-      experienceRaw.summarizer === "openai"
+      experienceRaw.summarizer === "openai" ||
+      experienceRaw.summarizer === "gateway" ||
+      experienceRaw.summarizer === "ollama"
         ? experienceRaw.summarizer
         : DEFAULT_CONFIG.experience.summarizer;
     const experienceApiKey =
