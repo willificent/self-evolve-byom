@@ -35,6 +35,31 @@ class HashEmbeddingAdapter implements EmbeddingAdapter {
   }
 }
 
+class OllamaEmbeddingAdapter implements EmbeddingAdapter {
+  public readonly name = "ollama";
+  private readonly baseUrl: string;
+
+  constructor(
+    private readonly model: string,
+    baseUrl?: string,
+  ) {
+    this.baseUrl = baseUrl ?? "http://localhost:11434";
+  }
+
+  async embed(text: string): Promise<number[]> {
+    const response = await fetch(`${this.baseUrl}/api/embeddings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: this.model, prompt: text }),
+    });
+    if (!response.ok) {
+      throw new Error(`Ollama embedding failed: ${response.status} ${response.statusText}`);
+    }
+    const data = (await response.json()) as { embedding?: number[] };
+    return data.embedding ?? [];
+  }
+}
+
 class OpenAIEmbeddingAdapter implements EmbeddingAdapter {
   public readonly name = "openai";
   private readonly client: OpenAI;
@@ -64,6 +89,12 @@ export function createEmbeddingAdapter(config: SelfEvolveConfig): EmbeddingAdapt
       config.embedding.model,
       config.embedding.apiKey,
       config.embedding.dimensions,
+      config.embedding.baseUrl,
+    );
+  }
+  if (config.embedding.provider === "ollama") {
+    return new OllamaEmbeddingAdapter(
+      config.embedding.model,
       config.embedding.baseUrl,
     );
   }

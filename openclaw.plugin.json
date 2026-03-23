@@ -5,7 +5,7 @@
   "uiHints": {
     "embedding.provider": {
       "label": "Embedding Provider",
-      "help": "Use OpenAI for semantic embeddings, or hash for local deterministic embeddings."
+      "help": "Use OpenAI for semantic embeddings, Ollama for local embeddings, or hash for deterministic (non-semantic) embeddings."
     },
     "embedding.apiKey": {
       "label": "OpenAI API Key",
@@ -121,7 +121,7 @@
         "properties": {
           "provider": {
             "type": "string",
-            "enum": ["openai", "hash"]
+            "enum": ["openai", "ollama", "hash"]
           },
           "apiKey": { "type": "string" },
           "baseUrl": { "type": "string" },

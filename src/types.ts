@@ -1,4 +1,4 @@
-export type EmbeddingProvider = "openai" | "hash";
+export type EmbeddingProvider = "openai" | "ollama" | "hash";
 export type LearnMode = "balanced" | "tools_only" | "all";
 export type CandidateSource = "local";
 

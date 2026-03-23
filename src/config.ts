@@ -136,7 +136,7 @@ export const selfEvolveConfigSchema = {
 
     const embeddingRaw = root.embedding ? asRecord(root.embedding, "embedding") : {};
     const provider =
-      embeddingRaw.provider === "openai" || embeddingRaw.provider === "hash"
+      embeddingRaw.provider === "openai" || embeddingRaw.provider === "ollama" || embeddingRaw.provider === "hash"
         ? embeddingRaw.provider
         : defaultOpenAIApiKey
           ? "openai"
@@ -159,6 +159,7 @@ export const selfEvolveConfigSchema = {
     if (provider === "openai" && !apiKeyRaw) {
       throw new Error("embedding.apiKey is required when embedding.provider is openai");
     }
+    // ollama and hash don't require apiKey
     const baseUrl =
       typeof embeddingRaw.baseUrl === "string" && embeddingRaw.baseUrl.trim().length > 0
         ? resolveEnvVars(embeddingRaw.baseUrl)
